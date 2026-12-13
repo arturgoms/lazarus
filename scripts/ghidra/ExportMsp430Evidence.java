@@ -2,7 +2,9 @@
 //@category Analysis
 
 import java.io.File;
+import java.io.IOException;
 import java.io.PrintWriter;
+import java.util.StringJoiner;
 
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
@@ -62,6 +64,7 @@ public class ExportMsp430Evidence extends GhidraScript {
             }
             writer.println("instruction_count\t" + countInstructions());
             writer.println("function_count\t" + currentProgram.getFunctionManager().getFunctionCount());
+            checkOutput(writer, output);
         }
     }
 
@@ -78,10 +81,8 @@ public class ExportMsp430Evidence extends GhidraScript {
 
     private void writeVectors(File output) throws Exception {
         try (PrintWriter writer = new PrintWriter(output, "UTF-8")) {
-            writer.println(
-                "vector_address\tfile_offset\tstored_word\ttarget_address" +
-                "\ttarget_in_image\ttarget_is_instruction"
-            );
+            writer.println("vector_address,file_offset,stored_word,target_address," +
+                "target_in_image,target_is_instruction");
             currentProgram.getSymbolTable().getExternalEntryPointIterator()
                 .forEachRemaining(address -> {
                     MemoryBlock block = currentProgram.getMemory().getBlock(address);
@@ -116,18 +117,18 @@ public class ExportMsp430Evidence extends GhidraScript {
                             );
                         }
                     }
-                    writer.println(
-                        address + "\t" + fileOffset + "\t" + storedWord + "\t" +
-                        target + "\t" + targetInImage + "\t" +
-                        targetIsInstruction
+                    writeCsvRow(
+                        writer, address, fileOffset, storedWord, target,
+                        targetInImage, targetIsInstruction
                     );
                 });
+            checkOutput(writer, output);
         }
     }
 
     private void writeInstructions(File output) throws Exception {
         try (PrintWriter writer = new PrintWriter(output, "UTF-8")) {
-            writer.println("address\tfile_offset\tlength\tmnemonic\tflow_type");
+            writer.println("address,file_offset,length,mnemonic,flow_type");
             InstructionIterator iterator =
                 currentProgram.getListing().getInstructions(true);
             while (iterator.hasNext()) {
@@ -141,19 +142,19 @@ public class ExportMsp430Evidence extends GhidraScript {
                     : Long.toHexString(
                         instruction.getAddress().subtract(block.getStart())
                     );
-                writer.println(
-                    instruction.getAddress() + "\t" + fileOffset + "\t" +
-                    instruction.getLength() + "\t" +
-                    clean(instruction.getMnemonicString()) + "\t" +
+                writeCsvRow(
+                    writer, instruction.getAddress(), fileOffset,
+                    instruction.getLength(), instruction.getMnemonicString(),
                     instruction.getFlowType()
                 );
             }
+            checkOutput(writer, output);
         }
     }
 
     private void writeFunctions(File output) throws Exception {
         try (PrintWriter writer = new PrintWriter(output, "UTF-8")) {
-            writer.println("entry\tname\tbody_start\tbody_end\tinstruction_count");
+            writer.println("entry,name,body_start,body_end,instruction_count");
             FunctionIterator iterator =
                 currentProgram.getFunctionManager().getFunctions(true);
             while (iterator.hasNext()) {
@@ -168,22 +169,19 @@ public class ExportMsp430Evidence extends GhidraScript {
                     body.next();
                     instructionCount++;
                 }
-                writer.println(
-                    function.getEntryPoint() + "\t" + clean(function.getName()) +
-                    "\t" + function.getBody().getMinAddress() + "\t" +
-                    function.getBody().getMaxAddress() + "\t" +
+                writeCsvRow(
+                    writer, function.getEntryPoint(), function.getName(),
+                    function.getBody().getMinAddress(), function.getBody().getMaxAddress(),
                     instructionCount
                 );
             }
+            checkOutput(writer, output);
         }
     }
 
     private void writeReferences(File output) throws Exception {
         try (PrintWriter writer = new PrintWriter(output, "UTF-8")) {
-            writer.println(
-                "from\tto\ttype\toperand_index\tinside_image" +
-                "\ttarget_is_instruction"
-            );
+            writer.println("from,to,type,operand_index,inside_image,target_is_instruction");
             InstructionIterator iterator =
                 currentProgram.getListing().getInstructions(true);
             while (iterator.hasNext()) {
@@ -191,19 +189,30 @@ public class ExportMsp430Evidence extends GhidraScript {
                 Instruction instruction = iterator.next();
                 for (Reference reference : instruction.getReferencesFrom()) {
                     Address destination = reference.getToAddress();
-                    writer.println(
-                        instruction.getAddress() + "\t" + destination + "\t" +
-                        reference.getReferenceType() + "\t" +
-                        reference.getOperandIndex() + "\t" +
-                        currentProgram.getMemory().contains(destination) + "\t" +
+                    writeCsvRow(
+                        writer, instruction.getAddress(), destination,
+                        reference.getReferenceType(), reference.getOperandIndex(),
+                        currentProgram.getMemory().contains(destination),
                         (currentProgram.getListing().getInstructionAt(destination) != null)
                     );
                 }
             }
+            checkOutput(writer, output);
         }
     }
 
-    private String clean(String value) {
-        return value.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ');
+    private void writeCsvRow(PrintWriter writer, Object... fields) {
+        StringJoiner row = new StringJoiner(",");
+        for (Object field : fields) {
+            String value = field == null ? "" : field.toString();
+            row.add("\"" + value.replace("\"", "\"\"") + "\"");
+        }
+        writer.println(row);
+    }
+
+    private void checkOutput(PrintWriter writer, File output) throws IOException {
+        if (writer.checkError()) {
+            throw new IOException("Could not write evidence file: " + output);
+        }
     }
 }
