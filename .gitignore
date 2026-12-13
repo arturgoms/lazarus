@@ -1,0 +1,19 @@
+# Python tooling
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Private research inputs and generated reverse-engineering databases
+/analysis/inputs/
+/analysis/ghidra-projects/
+/analysis/phantom3-battery/
+**/python-deps/
+*.bin
+*.zip
+
+# Local credentials
+.env
+.env.*
+!.env.example

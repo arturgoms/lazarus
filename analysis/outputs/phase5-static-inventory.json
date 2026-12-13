@@ -1,0 +1,255 @@
+{
+  "analysis_scope": "offline byte-level inventory; no processor disassembly",
+  "modules": {
+    "m1100": {
+      "aligned_little_endian_words": {
+        "word_count": 9174
+      },
+      "ff_runs_minimum_16_bytes": [
+        {
+          "end_offset_exclusive": 18216,
+          "length": 116,
+          "start_offset": 18100
+        },
+        {
+          "end_offset_exclusive": 18318,
+          "length": 98,
+          "start_offset": 18220
+        }
+      ],
+      "file_size_bytes": 18348,
+      "filename": "P3S_FW_V01.10.0090_m1100.bin",
+      "metadata": {
+        "encrypt_type": "0",
+        "reserved2": "0001",
+        "splvalue": "0",
+        "target": "m1100",
+        "version": "01.08.0000"
+      },
+      "metadata_filename": "P3S_FW_V01.10.0090_m1100.ini",
+      "module": "m1100",
+      "msp430_mov_immediate_pc_byte_pattern_candidates": {
+        "count": 31,
+        "interpretation": "candidate byte-pattern search only; not a disassembly or proof that matches are code",
+        "last_24": [
+          {
+            "file_offset": 4216
+          },
+          {
+            "file_offset": 4256
+          },
+          {
+            "file_offset": 4292
+          },
+          {
+            "file_offset": 7976
+          },
+          {
+            "file_offset": 8576
+          },
+          {
+            "file_offset": 12506
+          },
+          {
+            "file_offset": 12728
+          },
+          {
+            "file_offset": 12926
+          },
+          {
+            "file_offset": 13660
+          },
+          {
+            "file_offset": 13820
+          },
+          {
+            "file_offset": 14430
+          },
+          {
+            "file_offset": 14704
+          },
+          {
+            "file_offset": 14834
+          },
+          {
+            "file_offset": 15194
+          },
+          {
+            "file_offset": 15526
+          },
+          {
+            "file_offset": 15846
+          },
+          {
+            "file_offset": 16124
+          },
+          {
+            "file_offset": 16458
+          },
+          {
+            "file_offset": 16748
+          },
+          {
+            "file_offset": 17682
+          },
+          {
+            "file_offset": 17804
+          },
+          {
+            "file_offset": 18082
+          },
+          {
+            "file_offset": 18090
+          },
+          {
+            "file_offset": 18094
+          }
+        ],
+        "pattern": "30 40 followed by a 16-bit little-endian word"
+      },
+      "phantom3_djibat_ascii_marker_offsets": [],
+      "sha256": "33b7fa843d3cb726d4cb623d9472232b402c657f12502eafbf52b8334ea26b5a",
+      "standard_executable_magic": {
+        "elf": false,
+        "intel_hex_text": false,
+        "pe_mz": false
+      }
+    },
+    "m1101": {
+      "aligned_little_endian_words": {
+        "word_count": 11517
+      },
+      "ff_runs_minimum_16_bytes": [
+        {
+          "end_offset_exclusive": 22968,
+          "length": 28,
+          "start_offset": 22940
+        }
+      ],
+      "file_size_bytes": 23034,
+      "filename": "P3S_FW_V01.10.0090_m1101.bin",
+      "metadata": {
+        "encrypt_type": "0",
+        "reserved2": "0001",
+        "splvalue": "0",
+        "target": "m1101",
+        "version": "02.00.0033"
+      },
+      "metadata_filename": "P3S_FW_V01.10.0090_m1101.ini",
+      "module": "m1101",
+      "msp430_mov_immediate_pc_byte_pattern_candidates": {
+        "count": 160,
+        "interpretation": "candidate byte-pattern search only; not a disassembly or proof that matches are code",
+        "last_24": [
+          {
+            "file_offset": 18738
+          },
+          {
+            "file_offset": 18836
+          },
+          {
+            "file_offset": 19032
+          },
+          {
+            "file_offset": 19220
+          },
+          {
+            "file_offset": 20030
+          },
+          {
+            "file_offset": 21256
+          },
+          {
+            "file_offset": 21526
+          },
+          {
+            "file_offset": 22332
+          },
+          {
+            "file_offset": 22620
+          },
+          {
+            "file_offset": 22972
+          },
+          {
+            "file_offset": 22976
+          },
+          {
+            "file_offset": 22980
+          },
+          {
+            "file_offset": 22984
+          },
+          {
+            "file_offset": 22988
+          },
+          {
+            "file_offset": 22992
+          },
+          {
+            "file_offset": 22996
+          },
+          {
+            "file_offset": 23000
+          },
+          {
+            "file_offset": 23004
+          },
+          {
+            "file_offset": 23008
+          },
+          {
+            "file_offset": 23012
+          },
+          {
+            "file_offset": 23016
+          },
+          {
+            "file_offset": 23020
+          },
+          {
+            "file_offset": 23024
+          },
+          {
+            "file_offset": 23028
+          }
+        ],
+        "pattern": "30 40 followed by a 16-bit little-endian word"
+      },
+      "phantom3_djibat_ascii_marker_offsets": [
+        22740
+      ],
+      "sha256": "92934af7da062de678d05d5e5aff0acea0f35e608e83968dc3c2613c790f805c",
+      "standard_executable_magic": {
+        "elf": false,
+        "intel_hex_text": false,
+        "pe_mz": false
+      }
+    }
+  },
+  "pairwise_comparison": {
+    "aligned_step_bytes": 2,
+    "first_100_matches": [
+      {
+        "left_file_offset": 17128,
+        "right_file_offset": 21130
+      },
+      {
+        "left_file_offset": 17130,
+        "right_file_offset": 21132
+      },
+      {
+        "left_file_offset": 17132,
+        "right_file_offset": 21134
+      },
+      {
+        "left_file_offset": 17134,
+        "right_file_offset": 21136
+      }
+    ],
+    "interpretation": "byte identity only; repeated data and instruction boundaries are not resolved",
+    "shared_exact_window_occurrences": 4,
+    "window_size_bytes": 16
+  },
+  "research_directory": "phantom3-battery"
+}
