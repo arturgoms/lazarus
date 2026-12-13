@@ -29,6 +29,7 @@ def test_p3_1_capture_matches_documented_baseline():
     assert summary.command_counts == Counter(
         {0x38: 2_309, 0x24: 43, 0x23: 43, 0x22: 43, 0x21: 5, 0x25: 5}
     )
+    assert summary.length_counts == Counter({14: 2_405, 26: 43})
     assert parser.stats.valid_frames == 2_448
     assert parser.stats.crc_failures == 0
     assert parser.stats.malformed_lengths == 0

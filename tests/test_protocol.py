@@ -68,3 +68,33 @@ def test_counts_truncated_candidate_at_end_of_stream():
 
     assert list(parser.parse(_uart_values(partial))) == []
     assert parser.stats.truncated_frames == 1
+
+
+def test_recovers_valid_frame_after_incomplete_candidate_at_end():
+    """A later CRC-valid delimiter candidate survives an incomplete prefix."""
+    packed_header = 50 | (1 << 10)
+    partial = bytes((0xAB, packed_header & 0xFF, packed_header >> 8, 0x38, 0x01))
+    valid = _frame(0x24, b"\x55")
+    parser = ProtocolParser()
+
+    frames = list(parser.parse(_uart_values(partial + valid)))
+
+    assert [frame.raw for frame in frames] == [valid]
+    assert parser.stats.valid_frames == 1
+    assert parser.stats.truncated_frames == 1
+    assert parser.stats.discarded_bytes == len(partial)
+    assert parser.stats.crc_failures == 0
+    assert parser.stats.malformed_lengths == 0
+
+
+def test_delimiter_inside_valid_payload_does_not_trigger_recovery():
+    """A complete valid frame consumes delimiter bytes occurring in its payload."""
+    raw = _frame(0x31, b"before" + _frame(0x24, b"\x55") + b"after")
+    parser = ProtocolParser()
+
+    frames = list(parser.parse(_uart_values(raw)))
+
+    assert [frame.raw for frame in frames] == [raw]
+    assert parser.stats.valid_frames == 1
+    assert parser.stats.truncated_frames == 0
+    assert parser.stats.discarded_bytes == 0

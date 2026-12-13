@@ -9,9 +9,14 @@ from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
-from .analysis import CaptureSummary, analyze_capture, compare_captures
+from .analysis import (
+    CaptureComparison,
+    CaptureSummary,
+    analyze_capture,
+    compare_captures,
+)
 from .capture import CaptureFormatError, SigrokArchive
-from .uart import DEFAULT_BAUD_RATE
+from .uart import DEFAULT_BAUD_RATE, validate_uart_config
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -95,6 +100,9 @@ def _inspect(path: Path) -> None:
 
 def _analyze(args: argparse.Namespace) -> None:
     """Analyze one capture and print a JSON summary."""
+    output_paths = [path for path in (args.jsonl, args.csv) if path is not None]
+    _validate_export_paths([args.capture], output_paths)
+    _validate_capture_input(args.capture, args.channel, args.baud, args.block_size)
     with ExitStack() as stack:
         jsonl_stream = (
             stack.enter_context(args.jsonl.open("w", encoding="utf-8"))
@@ -124,6 +132,8 @@ def _analyze(args: argparse.Namespace) -> None:
 
 def _compare(args: argparse.Namespace) -> None:
     """Analyze multiple captures and report per-capture and pairwise differences."""
+    for path in args.captures:
+        _validate_capture_input(path, args.channel, args.baud, args.block_size)
     results = [
         analyze_capture(
             path,
@@ -136,7 +146,7 @@ def _compare(args: argparse.Namespace) -> None:
     ]
     summaries = [result[0] for result in results]
     pairs = [
-        compare_captures(summaries[left], summaries[right]).__dict__
+        _comparison_record(compare_captures(summaries[left], summaries[right]))
         for left in range(len(summaries))
         for right in range(left + 1, len(summaries))
     ]
@@ -153,6 +163,68 @@ def _compare(args: argparse.Namespace) -> None:
             sort_keys=True,
         )
     )
+
+
+def _validate_capture_input(
+    path: Path, channel: str, baud_rate: int, block_size: int
+) -> None:
+    """Validate capture metadata, selected channel, UART rate, and block size."""
+    if block_size <= 0:
+        raise ValueError("block_size must be positive")
+    with SigrokArchive(path) as capture:
+        capture.channel_bit(channel)
+        validate_uart_config(capture.sample_rate_hz, baud_rate)
+
+
+def _validate_export_paths(
+    input_paths: list[Path], output_paths: list[Path]
+) -> None:
+    """Reject output paths that alias an input or another export."""
+    for index, output in enumerate(output_paths):
+        for input_path in input_paths:
+            if _paths_alias(output, input_path):
+                raise ValueError(
+                    f"Export path {output} conflicts with input capture {input_path}"
+                )
+        for other_output in output_paths[:index]:
+            if _paths_alias(output, other_output):
+                raise ValueError(
+                    f"Export paths {other_output} and {output} refer to the same file"
+                )
+
+
+def _paths_alias(left: Path, right: Path) -> bool:
+    """Check path identity across normalized names, symlinks, and hardlinks."""
+    try:
+        if left.resolve() == right.resolve():
+            return True
+    except (OSError, RuntimeError):
+        pass
+    try:
+        return left.samefile(right)
+    except OSError:
+        return False
+
+
+def _comparison_record(comparison: CaptureComparison) -> dict[str, Any]:
+    """Convert packet occurrence differences to readable JSON records."""
+    record = {
+        key: value
+        for key, value in comparison.__dict__.items()
+        if key != "shared_packet_occurrence_differences"
+    }
+    record["shared_packet_occurrence_differences"] = [
+        {
+            "packet_hex": packet_hex,
+            "left_occurrences": left_count,
+            "right_occurrences": right_count,
+            "difference": right_count - left_count,
+        }
+        for packet_hex, left_count, right_count in (
+            comparison.shared_packet_occurrence_differences
+        )
+    ]
+    return record
 
 
 def _summary_record(

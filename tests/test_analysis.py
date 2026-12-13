@@ -5,6 +5,7 @@ import io
 import json
 
 from p3battery_analyzer.analysis import CaptureSummary, compare_captures
+from p3battery_analyzer.cli import _comparison_record
 from p3battery_analyzer.export import CSVFrameWriter, JSONLFrameWriter
 from p3battery_analyzer.models import Frame
 
@@ -56,6 +57,15 @@ def test_compare_counts_unique_frames_and_multiplicity_differences():
     assert difference.right_only_unique_packets == 0
     assert difference.left_only_frames == 1
     assert difference.right_only_frames == 0
+    assert difference.shared_packet_occurrence_differences == (("ab01", 1, 2),)
+    assert _comparison_record(difference)["shared_packet_occurrence_differences"] == [
+        {
+            "packet_hex": "ab01",
+            "left_occurrences": 1,
+            "right_occurrences": 2,
+            "difference": 1,
+        }
+    ]
 
 
 def test_jsonl_and_csv_keep_raw_payload_uninterpreted():

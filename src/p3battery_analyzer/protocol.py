@@ -83,6 +83,13 @@ class ProtocolParser:
                 cursor += 1
                 continue
             if len(pending) - cursor < total_length:
+                if final:
+                    next_candidate = self._find_complete_candidate(pending, cursor + 1)
+                    if next_candidate is not None:
+                        self.stats.truncated_frames += 1
+                        self.stats.discarded_bytes += next_candidate - cursor
+                        cursor = next_candidate
+                        continue
                 break
 
             candidate = pending[cursor : cursor + total_length]
@@ -122,3 +129,31 @@ class ProtocolParser:
         if cursor:
             del pending[:cursor]
         return frames
+
+    @staticmethod
+    def _find_complete_candidate(pending: list[UARTByte], start: int) -> int | None:
+        """Find the next complete CRC-valid candidate after an incomplete one."""
+        for candidate_start in range(start, len(pending) - MIN_FRAME_LENGTH + 1):
+            if pending[candidate_start].value != FRAME_DELIMITER:
+                continue
+            remaining = len(pending) - candidate_start
+            if remaining < 3:
+                continue
+            packed_header = (
+                pending[candidate_start + 1].value
+                | (pending[candidate_start + 2].value << 8)
+            )
+            candidate_length = packed_header & MAX_FRAME_LENGTH
+            if not MIN_FRAME_LENGTH <= candidate_length <= MAX_FRAME_LENGTH:
+                continue
+            if remaining < candidate_length:
+                continue
+            raw = bytes(
+                item.value
+                for item in pending[
+                    candidate_start : candidate_start + candidate_length
+                ]
+            )
+            if crc8_smbus(raw[:-1]) == raw[-1]:
+                return candidate_start
+        return None

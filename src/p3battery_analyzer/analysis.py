@@ -96,6 +96,7 @@ class CaptureComparison:
     right_only_unique_packets: int
     left_only_frames: int
     right_only_frames: int
+    shared_packet_occurrence_differences: tuple[tuple[str, int, int], ...] = ()
 
 
 def analyze_capture(
@@ -156,6 +157,11 @@ def compare_captures(
     right_packets = set(right.packet_counts)
     left_only = left_packets - right_packets
     right_only = right_packets - left_packets
+    shared_occurrence_differences = tuple(
+        (packet.hex(), left.packet_counts[packet], right.packet_counts[packet])
+        for packet in sorted(left_packets & right_packets)
+        if left.packet_counts[packet] != right.packet_counts[packet]
+    )
     return CaptureComparison(
         left_capture=left.capture,
         right_capture=right.capture,
@@ -164,4 +170,5 @@ def compare_captures(
         right_only_unique_packets=len(right_only),
         left_only_frames=sum(left.packet_counts[packet] for packet in left_only),
         right_only_frames=sum(right.packet_counts[packet] for packet in right_only),
+        shared_packet_occurrence_differences=shared_occurrence_differences,
     )

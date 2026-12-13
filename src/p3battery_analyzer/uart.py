@@ -10,6 +10,7 @@ from typing import Iterable, Iterator
 from .models import SampleBlock, UARTByte
 
 DEFAULT_BAUD_RATE = 115_200
+MIN_SAMPLES_PER_BIT = 2
 _FALLING_EDGE = re.compile(b"\x01\x00")
 
 
@@ -33,13 +34,11 @@ def iter_uart_bytes(
     stats: UARTStats | None = None,
 ) -> Iterator[UARTByte]:
     """Decode 8N1 bytes while retaining sample timestamps and channel labels."""
-    if sample_rate_hz <= 0 or baud_rate <= 0:
-        raise ValueError("sample_rate_hz and baud_rate must be positive")
+    samples_per_bit = validate_uart_config(sample_rate_hz, baud_rate)
     if not 0 <= bit_index <= 7:
         raise ValueError("bit_index must be between 0 and 7")
 
     stats = stats if stats is not None else UARTStats()
-    samples_per_bit = sample_rate_hz / baud_rate
     stop_center = _round_sample(9.5 * samples_per_bit)
     retain = stop_center + 2
     translation = bytes(
@@ -60,7 +59,7 @@ def iter_uart_bytes(
         line = combined.translate(translation)
         safe_end_sample = base_sample + safe_end
         for edge in _FALLING_EDGE.finditer(line):
-            relative_start = edge.start()
+            relative_start = edge.start() + 1
             start_sample = base_sample + relative_start
             if start_sample < scan_from:
                 continue
@@ -99,3 +98,16 @@ def iter_uart_bytes(
 def _round_sample(offset: float) -> int:
     """Round a sample offset to the nearest integer, avoiding banker rounding."""
     return math.floor(offset + 0.5)
+
+
+def validate_uart_config(sample_rate_hz: int, baud_rate: int) -> float:
+    """Validate a UART sampling configuration and return samples per bit."""
+    if sample_rate_hz <= 0 or baud_rate <= 0:
+        raise ValueError("sample_rate_hz and baud_rate must be positive")
+    samples_per_bit = sample_rate_hz / baud_rate
+    if samples_per_bit < MIN_SAMPLES_PER_BIT:
+        raise ValueError(
+            "sample_rate_hz must provide at least "
+            f"{MIN_SAMPLES_PER_BIT} samples per UART bit"
+        )
+    return samples_per_bit
