@@ -1,9 +1,13 @@
 # Lazarus
 
-Offline analysis tools and research notes for the DJI Phantom 3 battery UART
-protocol. The analyzer reads Sigrok captures; it does not communicate with
-hardware, transmit packets, emulate a battery, or assign meanings to unknown
-payload bytes.
+Lazarus aims to develop an open-source intelligent battery for the DJI Phantom 3
+Advanced. The preferred build would require purchasing only the cells and reuse
+suitable hardware where it can meet the pack's protection and telemetry
+requirements. The pack design and parts list are still research goals.
+
+The repository currently contains offline analysis tools and research notes.
+The analyzer reads Sigrok captures to characterize the aircraft's battery UART
+traffic.
 
 ## Install
 
